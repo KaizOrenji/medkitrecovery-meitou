@@ -3,8 +3,8 @@
 MeitouClient adaptation of Medkit Recovery by [url=https://steamcommunity.com/profiles/76561199059276257]长江大乔[/url], adapted by KaizOrenji.
 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3803536346]Original mod[/url]
 
-Basic, standard and advanced first aid kits give normal, double and quadruple recovery of treated organic wounds. The highest treatment tier is kept until the injury heals. Robotic repairs and bandaging remain unchanged.
+Basic, standard and advanced first aid kits give normal, double and quadruple organic recovery to the injured patient. The highest treatment tier is kept for that patient until their organic injuries heal; there is no per-wound tracking. Robotic repairs and bandaging remain unchanged. Version 0.1.1 fixes off-screen recovery to respect the global Healing rate setting. Native bed and captivity modifiers remain on-screen only.
 
-Requires MeitouClient 0.53.0 only, not RE_Kenshi. Do not activate both editions at once. 38 CPU checks passed with official 0.53.0, including loader and medical save round-trip; no full campaign test yet. Unofficial AI-assisted beta port. Source and GPL v3 licence included.
+Requires MeitouClient 0.53.0 only, not RE_Kenshi. Do not activate both editions at once. 113 CPU checks passed with official 0.53.0, including loader and medical save round-trip; no full campaign test yet. Unofficial AI-assisted beta port. Source and GPL v3 licence included.
 
 Source code: [url=https://github.com/KaizOrenji/medkitrecovery-meitou]GitHub[/url]

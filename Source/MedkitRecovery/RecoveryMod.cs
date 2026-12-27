@@ -20,7 +20,7 @@ public sealed class RecoveryMod : IMod
         context.AddTranslations("fr_FR", new Dictionary<string, string>
         {
             ["Enable faster recovery"] = "Activer la guérison accélérée",
-            [RecoverySettings.RecoveryHint] = "Les trousses standard et avancées multiplient par 2 ou 4 la guérison de la blessure organique traitée. La vitesse de pose des bandages reste identique."
+            [RecoverySettings.RecoveryHint] = "Les trousses standard et avancées accordent au patient blessé un facteur de récupération organique de 2 ou 4 jusque sa guérison. La vitesse de pose des bandages reste identique."
         });
         context.AddSettings(Settings);
         RecoveryPatches.Settings = Settings;
@@ -32,7 +32,7 @@ public sealed class RecoveryMod : IMod
 public sealed class RecoverySettings
 {
     int _enabled = 1;
-    public const string RecoveryHint = "Standard and advanced medkits make treated organic injuries heal 2 or 4 times as fast. Bandaging speed is unchanged.";
+    public const string RecoveryHint = "Standard and advanced medkits grant the injured patient 2x or 4x organic recovery until healed. Bandaging speed is unchanged.";
 
     [Setting("Enable faster recovery", Hint = RecoveryHint)]
     public bool Enabled { get => Volatile.Read(ref _enabled) != 0; set => Volatile.Write(ref _enabled, value ? 1 : 0); }
@@ -71,7 +71,7 @@ public static class RecoveryPatches
         var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
         var drain = typeof(FirstAidSystem).GetMethod("Drain", flags, null,
             [typeof(World), typeof(int), typeof(ValueTuple<ItemInstance, Inventory>), typeof(float), typeof(float), typeof(bool), typeof(int)], null)
-            ?? throw new MissingMethodException("Meitou 0.22.1 FirstAidSystem.Drain signature missing.");
+            ?? throw new MissingMethodException("Meitou 0.53.0 FirstAidSystem.Drain signature missing.");
         harmony.Patch(drain, prefix: H(nameof(DrainBegin)), postfix: H(nameof(DrainEnd)));
         harmony.Patch(typeof(FirstAidSystem).GetMethod(nameof(FirstAidSystem.Apply))!, prefix: H(nameof(AidBegin)), finalizer: H(nameof(AidEnd)));
         harmony.Patch(typeof(MedicalState).GetMethod(nameof(MedicalState.Tick))!, prefix: H(nameof(TickBegin)), finalizer: H(nameof(TickEnd)));
@@ -110,12 +110,13 @@ public static class RecoveryPatches
     {
         if (__state > 1 && hours > 0 && !__instance.Dead)
         {
-            // The off-screen engine path has its own rate and ignores HealMult. Add only its missing organic component.
+            // Native 0.53 Recover uses race heal rate times the global HealingRate. It does not apply the on-screen bed or captivity multipliers. Add only the missing treated organic health component.
             float seconds = hours / MedicalState.GameHoursPerSecond;
             foreach (var part in __instance.Parts)
             {
                 if (part.IsRobotic(ctx.Race)) continue;
-                float rate = part.Limb == LimbState.Stump ? ctx.Race.HealRate * 2 : Math.Max(part.MaxHp, .01f) / 100 * ctx.Race.HealRate;
+                float heal = ctx.Race.HealRate * ctx.Options.HealingRate;
+                float rate = part.Limb == LimbState.Stump ? heal * 2 : Math.Max(part.MaxHp, .01f) / 100 * heal;
                 float extra = Math.Min(part.Bandage, seconds * .05f * ctx.Constants.HealRateMult * rate * (__state - 1));
                 if (extra <= 0) continue;
                 part.Bandage -= extra;

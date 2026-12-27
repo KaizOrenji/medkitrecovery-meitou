@@ -1,0 +1,8 @@
+# v0.1.1 — global healing rate consistency (Meitou 0.53.0)
+
+- Fixed off-screen recovery to use the same global Healing rate multiplier as native Recover, in addition to race heal rate.
+- Native active-body Tick applies bed and captivity modifiers, while off-screen Recover does not. The mod preserves that distinction; no extra bed/captivity scaling off-screen.
+- The highest consumed treatment tier is attached to the injured patient, not individual wounds. The existing save key is unchanged. No change to bandaging, robot repairs, global blood recovery or hunger.
+- Regression reproduced against v0.1.0 at Healing rate 0.25: standard kit gave 1.9998x on-screen, but 4.9997x off-screen. v0.1.1 gives 1.9998x / 2.0000x.
+- 113/113 checks passed on the exact packaged assembly loaded through the official 0.53.0 ModHost, including 18 combinations of global healing rate 0.25/1/2.5, standard/advanced and normal/bed/captivity, both active Tick and off-screen Recover, plus binary FCS save/load and changed slider mid-treatment. All robot and blood controls unchanged. Full campaign/graphics not tested. No game installation or Workshop publication by this preparation.
+- Official native reference: https://github.com/VlcekM/MeitouClient/blob/v0.53.0/src/Meitou.Simulation/Bodies/MedicalState.Tick.cs#L364-L430 and https://github.com/VlcekM/MeitouClient/blob/v0.53.0/src/Meitou.Simulation/Bodies/MedicalState.Tick.cs#L571-L600 .

@@ -41,7 +41,7 @@ static class RecoveryChecks
         foreach(var notice in s_host.Notices)Console.WriteLine(notice);
         Check(s_host.Mods.Count==1&&s_host.Notices.Count==0,"MedkitRecovery loads its real Harmony hooks");
         s_patch=s_host.Mods.Single(m=>m.Info.Name=="MedkitRecovery-Meitou").Assemblies.Single().GetType("KenshiPorts.MedkitRecovery.RecoveryPatches")!;
-        Activation(); Rates(); Persistence(root); Offscreen(); EndOfInjury();
+        Activation(); Rates(); Persistence(root); Offscreen(); GlobalRateConsistency(root); EndOfInjury();
         Console.WriteLine($"ALL {s_passed} MEDKIT RECOVERY CHECKS PASSED; real medical save round-trip and engine calls, not full campaign acceptance.");
     }
     static void Activation()
@@ -113,6 +113,36 @@ static class RecoveryChecks
             "The separate real off-screen Recover path also applies 4x organic healing");
         Check(Math.Abs(treated.Parts[1].Flesh-baseline.Parts[1].Flesh)<.0001&&Math.Abs(treated.Blood-baseline.Blood)<.0001,
             "Off-screen robotic recovery and blood stay identical to vanilla");
+    }
+    static void GlobalRateConsistency(string root)
+    {
+        static float Delta(MedicalState body)=>body.Parts[0].Flesh-20;
+        foreach(float slider in new[]{.25f,1f,2.5f})
+        foreach(var (record,factor) in new[]{("515-gamedata.base",2),("1359-gamedata.base",4)})
+        foreach(var (label,bed,captive) in new[]{("normal",1f,1f),("bed",8f,1f),("captivity",1f,2f)})
+        {
+            var options=new BodyOptions{HealingRate=slider};
+            var context=new MedicalContext(Constants,options,Race){Bed=bed==1?BedKind.None:BedKind.Bed,BedFactor=bed,HealMult=captive};
+            var nativeOn=Body(robot:true); var modOn=Body(robot:true); var nativeOff=Body(robot:true); var modOff=Body(robot:true);
+            Consumed(modOn,record); Consumed(modOff,record);
+            nativeOn.Tick(1,context); modOn.Tick(1,context); nativeOff.Recover(MedicalState.GameHoursPerSecond,context); modOff.Recover(MedicalState.GameHoursPerSecond,context);
+            float on=Delta(modOn)/Delta(nativeOn), off=Delta(modOff)/Delta(nativeOff);
+            Check(Math.Abs(on-factor)<.004,$"Slider {slider}, {label}: on-screen ratio {on:F4} matches {factor}x");
+            Check(Math.Abs(off-factor)<.004,$"Slider {slider}, {label}: off-screen ratio {off:F4} matches {factor}x");
+            Check(Math.Abs(Delta(nativeOn)/Delta(nativeOff)-bed*captive)<.004,$"Slider {slider}, {label}: native bed/captivity is on-screen only; no extra off-screen scaling");
+            Check(Math.Abs(nativeOff.Parts[1].Flesh-modOff.Parts[1].Flesh)<.0001&&Math.Abs(nativeOff.Blood-modOff.Blood)<.0001&&Math.Abs(nativeOn.Parts[1].Flesh-modOn.Parts[1].Flesh)<.0001,"Robot and blood unchanged on/off screen");
+        }
+        var saved=Body(); Consumed(saved,"1359-gamedata.base");
+        var rec=new FcsRecord{Type=16,StringId="slider-persist",Name="slider test"}; saved.WriteSave(rec.Floats,rec.Bools,rec.Strings);
+        var data=new FcsFile(); data.Records.Add(rec); string path=Path.Combine(root,"Verifications","slider-save-roundtrip.mod"); FcsWriter.WriteFile(data,path);
+        var loaded=FcsReader.ReadFile(path).Records.Single(); var restored=MedicalState.ReadSave(Race,loaded.Floats,loaded.Bools,loaded.Strings,id=>new BodyPartTemplate{StringId=id});
+        Check(Factor(restored)==4,"Save/load preserves best tier independently of the global slider");
+        var changed=new MedicalContext(Constants,new BodyOptions{HealingRate=.25f},Race); var baseline=Body();
+        baseline.Recover(MedicalState.GameHoursPerSecond,changed); restored.Recover(MedicalState.GameHoursPerSecond,changed);
+        Check(Math.Abs(Delta(restored)/Delta(baseline)-4)<.004,"Restored treatment observes changed global slider and remains 4x");
+        var higher=new MedicalContext(Constants,new BodyOptions{HealingRate=2.5f},Race); var prior=restored.Parts[0].Flesh; var native=Body();
+        native.Recover(MedicalState.GameHoursPerSecond,higher); restored.Recover(MedicalState.GameHoursPerSecond,higher);
+        Check(Math.Abs((restored.Parts[0].Flesh-prior)/Delta(native)-4)<.004,"Changing slider again during treatment immediately uses the new global rate");
     }
     static void EndOfInjury()
     {
