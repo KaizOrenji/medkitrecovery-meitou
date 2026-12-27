@@ -34,13 +34,13 @@ static class RecoveryChecks
         foreach(string id in new[]{"209-gamedata.base","515-gamedata.base","1359-gamedata.base","unknown-kit"})
         {var r=new FcsRecord{Type=(int)FcsRecordType.Item,StringId=id,Name=id};r.Ints["item function"]=1;r.Floats["charges"]=1000;r.Floats["quality"]=100;data.Records.Add(r);}
         s_db.Apply(data,"fixtures.mod");var infos=new List<ModInfo>();
-        foreach(string name in new[]{"MedkitRecovery"})
+        foreach(string name in new[]{"MedkitRecovery-Meitou"})
         {string path=Path.Combine(root,"Ports-experimentaux",name,name+".mod");s_db.Apply(FcsReader.ReadFile(path),name+".mod");infos.Add(new(name,path,ModSource.Local));}
         s_population=new PopulationData{Db=s_db,Sites=[],Factions=[]};
         s_host=ModHost.Load(new ModHostOptions(infos,s_db,s_population,()=>null,GameVersion:new CodeModVersion(0,53,0)));
         foreach(var notice in s_host.Notices)Console.WriteLine(notice);
         Check(s_host.Mods.Count==1&&s_host.Notices.Count==0,"MedkitRecovery loads its real Harmony hooks");
-        s_patch=s_host.Mods.Single(m=>m.Info.Name=="MedkitRecovery").Assemblies.Single().GetType("KenshiPorts.MedkitRecovery.RecoveryPatches")!;
+        s_patch=s_host.Mods.Single(m=>m.Info.Name=="MedkitRecovery-Meitou").Assemblies.Single().GetType("KenshiPorts.MedkitRecovery.RecoveryPatches")!;
         Activation(); Rates(); Persistence(root); Offscreen(); EndOfInjury();
         Console.WriteLine($"ALL {s_passed} MEDKIT RECOVERY CHECKS PASSED; real medical save round-trip and engine calls, not full campaign acceptance.");
     }
