@@ -1,0 +1,10 @@
+{
+  "id": "local.medkitrecovery.meitou",
+  "version": "0.1.0",
+  "apiVersion": 2,
+  "gameVersion": "=0.25.0",
+  "assemblies": [
+    "MedkitRecovery.Meitou.dll"
+  ],
+  "entry": "KenshiPorts.MedkitRecovery.RecoveryMod"
+}
