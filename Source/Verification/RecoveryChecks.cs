@@ -37,7 +37,7 @@ static class RecoveryChecks
         foreach(string name in new[]{"MedkitRecovery"})
         {string path=Path.Combine(root,"Ports-experimentaux",name,name+".mod");s_db.Apply(FcsReader.ReadFile(path),name+".mod");infos.Add(new(name,path,ModSource.Local));}
         s_population=new PopulationData{Db=s_db,Sites=[],Factions=[]};
-        s_host=ModHost.Load(new ModHostOptions(infos,s_db,s_population,()=>null,GameVersion:new CodeModVersion(0,25,0)));
+        s_host=ModHost.Load(new ModHostOptions(infos,s_db,s_population,()=>null,GameVersion:new CodeModVersion(0,53,0)));
         foreach(var notice in s_host.Notices)Console.WriteLine(notice);
         Check(s_host.Mods.Count==1&&s_host.Notices.Count==0,"MedkitRecovery loads its real Harmony hooks");
         s_patch=s_host.Mods.Single(m=>m.Info.Name=="MedkitRecovery").Assemblies.Single().GetType("KenshiPorts.MedkitRecovery.RecoveryPatches")!;

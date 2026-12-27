@@ -19,8 +19,8 @@ public sealed class RecoveryMod : IMod
     {
         context.AddTranslations("fr_FR", new Dictionary<string, string>
         {
-            ["Enable faster recovery"] = "Activer la gu�rison acc�l�r�e",
-            [RecoverySettings.RecoveryHint] = "Les trousses standard et avanc�es multiplient par 2 ou 4 la gu�rison de la blessure organique trait�e. La vitesse de pose des bandages reste identique."
+            ["Enable faster recovery"] = "Activer la guérison accélérée",
+            [RecoverySettings.RecoveryHint] = "Les trousses standard et avancées multiplient par 2 ou 4 la guérison de la blessure organique traitée. La vitesse de pose des bandages reste identique."
         });
         context.AddSettings(Settings);
         RecoveryPatches.Settings = Settings;
