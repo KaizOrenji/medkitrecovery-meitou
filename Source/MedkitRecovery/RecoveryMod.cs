@@ -47,8 +47,18 @@ public static class RecoveryPatches
     public static RecoverySettings Settings { get; set; } = new();
 
     public static int FactorFor(string record) => record switch { "515-gamedata.base" => 2, "1359-gamedata.base" => 4, _ => 1 };
-    public static bool Injured(MedicalState body, RaceData race) => !body.Dead && body.Parts.Any(p =>
-        !p.IsRobotic(race) && p.Limb == LimbState.Original && (p.Flesh < p.MaxHp - .0001f || p.Stun > .0001f));
+    public static bool Injured(MedicalState body, RaceData race)
+    {
+        if(body.Dead)return false;
+        // Same short-circuit order and criteria as Any, without allocating a race-capturing predicate on every treated scan.
+        var parts=body.Parts;
+        for(int i=0;i<parts.Count;i++)
+        {
+            var p=parts[i];
+            if(!p.IsRobotic(race) && p.Limb == LimbState.Original && (p.Flesh < p.MaxHp - .0001f || p.Stun > .0001f))return true;
+        }
+        return false;
+    }
     public static int Factor(MedicalState body)
     {
         if (!s_treatments.TryGetValue(body, out var treatment)) return 1;
@@ -88,10 +98,16 @@ public static class RecoveryPatches
             && world.Characters.Cold(effect.Target) is { Medical: { } body, Race: { } race }) s_patient = (body, race);
     }
     public static Exception? AidEnd(Exception? __exception, (MedicalState Body, RaceData Race)? __state) { s_patient = __state; return __exception; }
-    public static void DrainBegin((ItemInstance Item, Inventory Owner) kit, out float __state) => __state = kit.Item.Charges;
-    public static void DrainEnd((ItemInstance Item, Inventory Owner) kit, bool robotKit, float __state)
+    public static void DrainBegin((ItemInstance Item, Inventory Owner) kit, out (float Charges, int Quantity) __state) =>
+        __state = (kit.Item.Charges, kit.Item.Quantity);
+    public static void DrainEnd((ItemInstance Item, Inventory Owner) kit, bool robotKit, (float Charges, int Quantity) __state)
     {
-        if (s_patient is { } patient) Consumed(patient.Body, patient.Race, kit.Item.Record, __state, kit.Item.Charges, robotKit);
+        if (s_patient is { } patient)
+        {
+            // Native Drain refills charges when a consumed unit is removed from a stack.
+            float after = kit.Item.Quantity < __state.Quantity ? 0f : kit.Item.Charges;
+            Consumed(patient.Body, patient.Race, kit.Item.Record, __state.Charges, after, robotKit);
+        }
     }
     public static void TickBegin(MedicalState __instance, ref MedicalContext ctx, out MedicalContext __state)
     {
