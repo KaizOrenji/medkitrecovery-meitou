@@ -37,7 +37,7 @@ static class RecoveryChecks
         foreach(string name in new[]{"MedkitRecovery-Meitou"})
         {string path=Path.Combine(root,"Ports-experimentaux",name,name+".mod");s_db.Apply(FcsReader.ReadFile(path),name+".mod");infos.Add(new(name,path,ModSource.Local));}
         s_population=new PopulationData{Db=s_db,Sites=[],Factions=[]};
-        s_host=ModHost.Load(new ModHostOptions(infos,s_db,s_population,()=>null,GameVersion:new CodeModVersion(0,53,0)));
+        s_host=ModHost.Load(new ModHostOptions(infos,s_db,s_population,()=>null,GameVersion:new CodeModVersion(0,27,0)));
         foreach(var notice in s_host.Notices)Console.WriteLine(notice);
         Check(s_host.Mods.Count==1&&s_host.Notices.Count==0,"MedkitRecovery loads its real Harmony hooks");
         s_patch=s_host.Mods.Single(m=>m.Info.Name=="MedkitRecovery-Meitou").Assemblies.Single().GetType("KenshiPorts.MedkitRecovery.RecoveryPatches")!;
@@ -117,11 +117,11 @@ static class RecoveryChecks
     static void GlobalRateConsistency(string root)
     {
         static float Delta(MedicalState body)=>body.Parts[0].Flesh-20;
-        foreach(float slider in new[]{.25f,1f,2.5f})
+        foreach(float slider in new[]{1f})
         foreach(var (record,factor) in new[]{("515-gamedata.base",2),("1359-gamedata.base",4)})
         foreach(var (label,bed,captive) in new[]{("normal",1f,1f),("bed",8f,1f),("captivity",1f,2f)})
         {
-            var options=new BodyOptions{HealingRate=slider};
+            var options=new BodyOptions();
             var context=new MedicalContext(Constants,options,Race){Bed=bed==1?BedKind.None:BedKind.Bed,BedFactor=bed,HealMult=captive};
             var nativeOn=Body(robot:true); var modOn=Body(robot:true); var nativeOff=Body(robot:true); var modOff=Body(robot:true);
             Consumed(modOn,record); Consumed(modOff,record);
@@ -136,13 +136,13 @@ static class RecoveryChecks
         var rec=new FcsRecord{Type=16,StringId="slider-persist",Name="slider test"}; saved.WriteSave(rec.Floats,rec.Bools,rec.Strings);
         var data=new FcsFile(); data.Records.Add(rec); string path=Path.Combine(root,"Verifications","slider-save-roundtrip.mod"); FcsWriter.WriteFile(data,path);
         var loaded=FcsReader.ReadFile(path).Records.Single(); var restored=MedicalState.ReadSave(Race,loaded.Floats,loaded.Bools,loaded.Strings,id=>new BodyPartTemplate{StringId=id});
-        Check(Factor(restored)==4,"Save/load preserves best tier independently of the global slider");
-        var changed=new MedicalContext(Constants,new BodyOptions{HealingRate=.25f},Race); var baseline=Body();
+        Check(Factor(restored)==4,"Save/load preserves best tier in the native 0.27 base-rate context");
+        var changed=new MedicalContext(Constants,new BodyOptions(),Race); var baseline=Body();
         baseline.Recover(MedicalState.GameHoursPerSecond,changed); restored.Recover(MedicalState.GameHoursPerSecond,changed);
-        Check(Math.Abs(Delta(restored)/Delta(baseline)-4)<.004,"Restored treatment observes changed global slider and remains 4x");
-        var higher=new MedicalContext(Constants,new BodyOptions{HealingRate=2.5f},Race); var prior=restored.Parts[0].Flesh; var native=Body();
+        Check(Math.Abs(Delta(restored)/Delta(baseline)-4)<.004,"Restored treatment retains 4x");
+        var higher=new MedicalContext(Constants,new BodyOptions(),Race); var prior=restored.Parts[0].Flesh; var native=Body();
         native.Recover(MedicalState.GameHoursPerSecond,higher); restored.Recover(MedicalState.GameHoursPerSecond,higher);
-        Check(Math.Abs((restored.Parts[0].Flesh-prior)/Delta(native)-4)<.004,"Changing slider again during treatment immediately uses the new global rate");
+        Check(Math.Abs((restored.Parts[0].Flesh-prior)/Delta(native)-4)<.004,"Repeated offscreen recovery retains 4x");
     }
     static void EndOfInjury()
     {

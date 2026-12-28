@@ -110,12 +110,12 @@ public static class RecoveryPatches
     {
         if (__state > 1 && hours > 0 && !__instance.Dead)
         {
-            // Native 0.53 Recover uses race heal rate times the global HealingRate. It does not apply the on-screen bed or captivity multipliers. Add only the missing treated organic health component.
+            // Native 0.27 Recover uses race heal rate; no global HealingRate slider exists in this API. It does not apply the on-screen bed or captivity multipliers. Add only the missing treated organic health component.
             float seconds = hours / MedicalState.GameHoursPerSecond;
             foreach (var part in __instance.Parts)
             {
                 if (part.IsRobotic(ctx.Race)) continue;
-                float heal = ctx.Race.HealRate * ctx.Options.HealingRate;
+                float heal = ctx.Race.HealRate;
                 float rate = part.Limb == LimbState.Stump ? heal * 2 : Math.Max(part.MaxHp, .01f) / 100 * heal;
                 float extra = Math.Min(part.Bandage, seconds * .05f * ctx.Constants.HealRateMult * rate * (__state - 1));
                 if (extra <= 0) continue;

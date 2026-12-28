@@ -2,7 +2,7 @@
   "id": "local.medkitrecovery.meitou",
   "version": "0.1.1",
   "apiVersion": 2,
-  "gameVersion": "=0.53.0",
+  "gameVersion": "=0.27.0",
   "assemblies": [
     "MedkitRecovery.Meitou.dll"
   ],
